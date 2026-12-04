@@ -1,6 +1,7 @@
 name: Update Solar System
 
 on:
+  push:
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:

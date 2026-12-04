@@ -94,18 +94,6 @@ def calendar(api, created, now):
     return days, commits
 
 
-FEATURED = ("PAGEFAULT.DEV", "EduSense-AI", "Microfinance_Tracker_System", "Sanskrit-ocr")
-
-
-def select_moons(pins, owned):
-    # Match full names, so an unrelated owner's pin cannot take a named slot.
-    candidates = {}
-    for repo in [*pins, *owned]:
-        candidates.setdefault(repo["full"].casefold(), repo)
-    first = [f"{USER}/{name}".casefold() for name in FEATURED]
-    return [candidates[k] for k in dict.fromkeys(first + list(candidates)) if k in candidates][:4]
-
-
 def commit_days(api, days, now):
     """Resolve commit-only totals for active dates, in bounded GraphQL batches."""
     active = sorted(day for day,count in days.items() if count)
@@ -180,14 +168,10 @@ def collect():
             colors[primary["name"]] = primary["color"]
         featured.append(dict(name=repo["name"], full=repo["nameWithOwner"], desc=repo["description"],
                              lang=primary.get("name"), stars=repo["stargazerCount"], forks=repo["forkCount"]))
-    owned = []
     for repo in repos:
         full = repo["full_name"]
         if not repo["fork"]:
             langs.update(api.request(f"/repos/{quote(full, safe='/')}/languages"))
-        owned.append(dict(name=repo["name"], full=full, desc=repo["description"], lang=repo["language"],
-                          stars=repo["stargazers_count"], forks=repo["forks_count"]))
-    featured = select_moons(featured,owned)
     events = []
     cutoff = (now - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
     for page in range(1, 4):
