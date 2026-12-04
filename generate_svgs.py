@@ -1,5 +1,6 @@
 """Generate the four Solar Atlas plates and their accessible repository links."""
 import argparse
+import base64
 import hashlib
 import math
 import random
@@ -14,6 +15,8 @@ from tempfile import TemporaryDirectory
 from urllib.parse import quote
 from xml.etree import ElementTree
 from github_data import USER, collect
+
+CURRENT_MISSION = "Building EduSense-AI & grinding system design"
 
 ROOT = Path(__file__).resolve().parent
 CYAN, AMBER, VIOLET = "#38BDF8", "#F59E0B", "#A855F7"
@@ -93,11 +96,13 @@ def status(s):
     return "REFERENCE PREVIEW" if s["demo"] else f'{s["today"]} UTC'
 
 
-def sun(r):
-    return (f'<g class="pulse">{dot(0, 0, r*3.8, "url(#corona)")}'
-            f'<ellipse rx="{r*1.34}" ry="{r*.88}" transform="rotate(-32)" stroke="#FFBA62" fill="none" opacity=".65"/></g>'
-            + dot(0, 0, r, "url(#photosphere)"))
-
+def sun(r,s):
+    uri = s.get("avatar") or "data:image/png;base64," + base64.b64encode(
+        (ROOT/"assets"/"avatar-fallback.png").read_bytes()).decode("ascii")
+    return (f'<g class="pulse">{dot(0,0,r*2.7,"url(#corona)")}</g>'
+            + dot(0,0,r+2.7,"#FFCD73") + f'<defs><clipPath id="avatarDisc"><circle r="{r}"/></clipPath></defs>'
+            + f'<image x="{-r}" y="{-r}" width="{2*r}" height="{2*r}" preserveAspectRatio="xMidYMid slice" '
+              f'clip-path="url(#avatarDisc)" xlink:href="{esc(uri)}"/>')
 
 def hero(s):
     langs = top(s)
@@ -130,7 +135,7 @@ def hero(s):
         planets += (f'<defs><g id="body{i}">{body}</g></defs><g class="motion" transform="translate({x} {y})"><g>'
                     f'<animateMotion path="{path}" dur="{24+i*9}s" repeatCount="indefinite"/>'
                     f'<use xlink:href="#body{i}"/></g></g><use class="still" xlink:href="#body{i}" x="{x}" y="{y}"/>')
-    b += sun(23) + planets + '</g>'
+    b += ('<g transform="rotate(12)">'+sun(28,s)+'</g>') + planets + '</g>'
     for i in range(min(s["pushes"], 5)):
         x, y = 55+i*102, 170+(i%3)*49
         b += (f'<g class="comet" opacity="0"><animate attributeName="opacity" values="0;0;.85;0;0" '
@@ -153,7 +158,7 @@ def short(value, width):
 
 def identity(s):
     b = label(30,32,"THE SUN   /   STELLAR IDENTITY",AMBER) + line(30,47,930,47)
-    b += f'<g transform="translate(84 106)">{sun(17)}</g>'+text(148,98,"Avinash Singh",39,INK,SERIF)
+    b += f'<g transform="translate(84 106)">{sun(32,s)}</g>'+text(148,98,"Avinash Singh",39,INK,SERIF)
     b += text(150,125,"@avinashsingh539   ·   Pune",15,CYAN,MONO)
     b += text(32,163,"Computer Engineering Student | Building scalable web apps, developer tools & AI-powered systems",17)
     for i,(name,n) in enumerate([("Followers",s["followers"]),("Total repositories",s["repos"]),("Total stars",s["stars"]),("Total contributions",sum(s["days"].values()))]):
@@ -201,7 +206,62 @@ def streaks(days,today):
     return (run if last and (today-last).days <= 1 else 0), best
 
 
-def stats(s):
+def mission(s):
+    b = rect(1,1,958,90,"#0D1117",LINE,14)
+    active = bool(s["signal"]) and not s["demo"]
+    b += f'<g class="pulse">{dot(27,26,5,"#43DEBC" if active else MUTED)}</g>'
+    b += label(41,30,"LIVE TELEMETRY" if active else ("DEMO TELEMETRY" if s["demo"] else "TELEMETRY"),CYAN)
+    b += label(178,30,"CURRENT MISSION",MUTED) + line(454,16,454,73)
+    b += text(24,62,short(CURRENT_MISSION,49),16)
+    b += label(476,30,"LATEST COMMIT SIGNAL",CYAN)
+    if s["signal"]:
+        message,repo,age=s["signal"]
+        suffix=f" · {short(repo,22)} · {age}"
+        b+=text(476,62,short(message,max(12,56-len(suffix)))+suffix,13,INK,MONO)
+    else:
+        b+=text(476,62,"No public push in the available event history",14,MUTED)
+    return plate(92,"Current mission and latest public push","Relative time at last refresh.",b)
+
+
+def tech(s):
+    groups=[("AI / ML",["PyTorch","TensorFlow","LangChain","OpenCV","Hugging Face"],VIOLET),
+            ("Web & Backend",["React","Next.js","Node.js","FastAPI","Tailwind CSS"],CYAN),
+            ("Tools & Cloud",["Docker","Git","Linux","PostgreSQL","MongoDB"],AMBER)]
+    b=label(30,34,"TECH STACK CONSTELLATION",CYAN)+line(30,49,930,49)
+    for i,(name,tools,color) in enumerate(groups):
+        y=65+47*i
+        b+=text(32,y+20,name,16)
+        x=225
+        for tool in tools:
+            w=30+9*len(tool)
+            b+=f'<g opacity=".13">{rect(x-2,y-2,w+4,35,color,rad=16)}</g>'
+            b+=rect(x,y,w,31,"#0D1117",color,15)+text(x+w/2,y+20,tool,14,INK,MONO,'text-anchor="middle"')
+            x+=w+12
+    return plate(210,"Tech stack constellation","Frameworks, libraries and infrastructure.",b)
+
+
+def flame(x,y):
+    return (f'<g transform="translate({x} {y})">'+dot(0,0,13,"url(#corona)")+
+            '<path d="M0 -11 C3 -5 7 -5 6 -1 Q9 -3 8 -6 C15 6 5 13 -2 10 C-12 8 -12 0 -6 -6 Q-6 -1 -3 0 Q1 -4 0 -11Z" fill="#F97316"/>'
+            '<path d="M1 -2 C0 1 7 5 3 8 C-2 11 -6 6 -3 3 Q-1 4 1 -2Z" fill="#F59E0B"/></g>')
+
+
+def daily_table(s):
+    today=s["today"]
+    start=today-timedelta(days=(today.weekday()+1)%7+25*7)
+    rows=["| Week of (UTC) | Sun | Mon | Tue | Wed | Thu | Fri | Sat |","|---|---|---|---|---|---|---|---|"]
+    for week in range(26):
+        first=start+timedelta(weeks=week)
+        cells=[]
+        for j in range(7):
+            day=first+timedelta(days=j)
+            cells.append(f'{s["days"].get(day,0)} / {s["commit_days"].get(day,0)}' if day<=today else "—")
+        rows.append("| "+" | ".join([str(first),*cells])+" |")
+    return "\n".join(rows)
+
+
+
+def languages(s):
     b = label(30,32,"PLANETS   /   LANGUAGE TELEMETRY",CYAN)+line(30,47,930,47)
     total = sum(s["langs"].values())
     langs = top(s)
@@ -215,7 +275,11 @@ def stats(s):
     if not langs:
         b += text(32,86,"No classified source bytes yet.",16,MUTED)
     b += text(32,242,"Share of all classified bytes in owned public, non-fork repositories.",14,MUTED)
-    b += line(30,262,930,262)+label(32,292,"ORBIT LOG   /   26 WEEKS",CYAN)
+    return plate(260,"Language telemetry","Shares of classified bytes.",b)
+
+
+def stats(s):
+    b = '<g transform="translate(0 -260)">' + label(32,292,"ORBIT LOG   /   26 WEEKS",CYAN)
     today = s["today"]
     start = today-timedelta(days=(today.weekday()+1)%7+25*7)
     colors = ["#1B273B","#1F5570","#2288A2","#46BFCF","#9AF5ED"]
@@ -228,17 +292,21 @@ def stats(s):
             n = s["days"].get(day,0)
             shade = sum(n>=threshold for threshold in [1,3,6,10])
             if day<=today:
-                b += f'<g><title>{day}: {n} contributions</title>{rect(86+i*19,333+j*17,15,13,colors[shade],rad=3)}</g>'
+                commits=s["commit_days"].get(day,0)
+                b += (f'<rect x="{86+i*19}" y="{333+j*17}" width="15" height="13" rx="3" fill="{colors[shade]}">'
+                      f'<title>{day}: {n} contributions · {commits} commits</title></rect>')
     for j,name in [(1,"Mon"),(3,"Wed"),(5,"Fri")]:
         b += text(33,344+j*17,name,12,MUTED,MONO)
     for i,c in enumerate(colors):
         b += rect(405+i*17,469,13,11,c,rad=2)
     b += text(366,479,"Less",12,MUTED)+text(496,479,"More",12,MUTED)
-    current,best = streaks(s["days"],today)
+    current,best = streaks(s["commit_days"],today)
     for i,(name,n) in enumerate([("Days in orbit",current),("Longest orbit",best),("Revolutions · YTD commits",s["commits"])]):
-        y=321+i*52
+        y=321+i*63
+        if i<2:
+            b+=flame(614,y+12)+text(710,y+23,"Daily Commit Streak",12,MUTED)
         b+=text(638,y,name,14,MUTED)+text(638,y+24,f"{n:,}",23,INK,MONO)
-    return plate(502,"Planets and orbit log","Percentages rounded to two decimal places. Streaks use all available contribution dates.",b)
+    return plate(240,"Orbit log","Daily contributions and qualifying commit streaks.",b+'</g>')
 
 
 def preview():
@@ -252,11 +320,13 @@ def preview():
     return dict(today=today, days=days, commits=128, pushes=3, repos=17, stars=0, followers=1,
                 langs=Counter(dict(zip(["Jupyter Notebook","TypeScript","Python","JavaScript","Java","CSS","HTML","Shell","Ruby","Lua"],[40,27,18,8,2,1,1,1,1,1]))),
                 featured=[dict(name=n,full=USER+"/"+n,desc=d,lang=l,stars=0,forks=0) for n,d,l in rows],
-                colors={},demo=True)
+                colors={},demo=True, avatar=None, commit_days={d:n//2 for d,n in days.items()},
+                signal=("feat: add memory paging","PAGEFAULT.DEV","2h ago"))
 
 
 def generate(s,root):
-    names=["solar-system","profile-card","moons-grid","stats-orbit"]
+    renderers={"solar-system":hero,"profile-card":identity,"moons-grid":moons,"stats-orbit":stats,
+               "mission":mission,"tech-stack":tech,"languages":languages}
     readme=root/"README.md"
     original=readme.read_text(encoding="utf-8")
     start,end="<!-- orbits:start -->","<!-- orbits:end -->"
@@ -269,16 +339,20 @@ def generate(s,root):
         links.append(f'[`{name}`](https://github.com/{quote(owner)}/{quote(name)})')
     replacement=start+"\n"+" · ".join(links)+"\n"+end
     updated=original[:original.index(start)]+replacement+original[original.index(end)+len(end):]
+    first,last="<!-- days:start -->","<!-- days:end -->"
+    if updated.count(first)!=1 or updated.count(last)!=1 or updated.index(first)>updated.index(last):
+        raise ValueError("Keep one ordered pair of daily table markers in README.md.")
+    updated=updated[:updated.index(first)+len(first)]+"\n\n"+daily_table(s)+"\n\n"+updated[updated.index(last):]
     (root/"assets").mkdir(exist_ok=True)
     with TemporaryDirectory(dir=root) as tmp:
         stage=Path(tmp)
-        for name,render in zip(names,[hero,identity,moons,stats]):
+        for name,render in renderers.items():
             svg=render(s)
-            if s["demo"] and name!="solar-system":
+            if s["demo"] and name not in ("solar-system","mission"):
                 svg=svg.replace("</svg>",text(928,31,"REFERENCE PREVIEW",11,MUTED,MONO,'text-anchor="end"')+"</svg>")
             ElementTree.fromstring(svg)
             (stage/(name+".svg")).write_text(svg,encoding="utf-8")
-        for name in names:
+        for name in renderers:
             (stage/(name+".svg")).replace(root/"assets"/(name+".svg"))
         if updated!=original:
             (stage/"README.md").write_text(updated,encoding="utf-8")

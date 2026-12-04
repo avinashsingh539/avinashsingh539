@@ -1,4 +1,6 @@
 """Collect public repository telemetry and the contribution history visible to the token."""
+import base64
+from http.client import HTTPException
 import json
 import os
 import time
@@ -14,7 +16,7 @@ FIELDS = "name nameWithOwner description isPrivate stargazerCount forkCount prim
 IDENTITY = """
 query($login:String!){
   user(login:$login){
-    createdAt followers{totalCount}
+    createdAt avatarUrl(size:256) followers{totalCount}
     pinnedItems(first:6, types:[REPOSITORY]){
       nodes{... on Repository{FIELDS}}
     }
@@ -92,6 +94,69 @@ def calendar(api, created, now):
     return days, commits
 
 
+FEATURED = ("PAGEFAULT.DEV", "EduSense-AI", "Microfinance_Tracker_System", "Sanskrit-ocr")
+
+
+def select_moons(pins, owned):
+    # Match full names, so an unrelated owner's pin cannot take a named slot.
+    candidates = {}
+    for repo in [*pins, *owned]:
+        candidates.setdefault(repo["full"].casefold(), repo)
+    first = [f"{USER}/{name}".casefold() for name in FEATURED]
+    return [candidates[k] for k in dict.fromkeys(first + list(candidates)) if k in candidates][:4]
+
+
+def commit_days(api, days, now):
+    """Resolve commit-only totals for active dates, in bounded GraphQL batches."""
+    active = sorted(day for day,count in days.items() if count)
+    result = {}
+    for offset in range(0,len(active),24):
+        batch = active[offset:offset+24]
+        fields = []
+        for i,day in enumerate(batch):
+            end = now.strftime("%H:%M:%S") if day == now.date() else "23:59:59"
+            fields.append(f'd{i}:contributionsCollection(from:"{day}T00:00:00Z",to:"{day}T{end}Z")'
+                          '{totalCommitContributions}')
+        data = api.graphql('query($login:String!){user(login:$login){'+" ".join(fields)+'}}')
+        for i,day in enumerate(batch):
+            result[day] = data[f"d{i}"]["totalCommitContributions"]
+    return result
+
+
+def avatar(url):
+    try:
+        request = Request(url,headers={"User-Agent":"solar-atlas-profile"})
+        with urlopen(request,timeout=12) as response:
+            mime = response.headers.get_content_type()
+            blob = response.read(2_000_001)
+        if mime not in ("image/png","image/jpeg","image/webp","image/gif") or len(blob)>2_000_000 or not blob:
+            raise ValueError("Unexpected avatar response")
+        return f"data:{mime};base64,"+base64.b64encode(blob).decode("ascii")
+    except (OSError, ValueError, HTTPException):
+        print("GitHub avatar unavailable. Using bundled portrait.")
+        return None
+
+
+def latest_signal(api, event, now):
+    if event is None:
+        return None
+    repo = event["repo"]["name"]
+    payload = event["payload"]
+    sha = payload.get("head")
+    commits = payload.get("commits") or []
+    message = next((c.get("message") for c in reversed(commits) if not sha or c.get("sha")==sha),None)
+    if not message and sha and sha.strip("0"):
+        try:
+            head = api.request(f"/repos/{quote(repo,safe='/')}/commits/{quote(sha,safe='')}")
+            message = head["commit"]["message"]
+        except (RuntimeError,KeyError):
+            pass
+    elapsed = max(0,int((now-datetime.fromisoformat(event["created_at"].replace("Z","+00:00"))).total_seconds()))
+    age = "just now" if elapsed<60 else (f"{elapsed//60}m ago" if elapsed<3600 else
+          f"{elapsed//3600}h ago" if elapsed<86400 else f"{elapsed//86400}d ago")
+    return (message.splitlines()[0] if message else "Commit message unavailable", repo.split("/")[-1], age)
+
+
 def collect():
     api = GitHub()
     now = datetime.now(timezone.utc)
@@ -115,24 +180,23 @@ def collect():
             colors[primary["name"]] = primary["color"]
         featured.append(dict(name=repo["name"], full=repo["nameWithOwner"], desc=repo["description"],
                              lang=primary.get("name"), stars=repo["stargazerCount"], forks=repo["forkCount"]))
-    featured = featured[:4]
-    seen = {r["full"].lower() for r in featured}
+    owned = []
     for repo in repos:
         full = repo["full_name"]
         if not repo["fork"]:
             langs.update(api.request(f"/repos/{quote(full, safe='/')}/languages"))
-        if len(featured) < 4 and full.lower() not in seen:
-            featured.append(dict(name=repo["name"], full=full, desc=repo["description"], lang=repo["language"],
-                                 stars=repo["stargazers_count"], forks=repo["forks_count"]))
-            seen.add(full.lower())
+        owned.append(dict(name=repo["name"], full=full, desc=repo["description"], lang=repo["language"],
+                          stars=repo["stargazers_count"], forks=repo["forks_count"]))
+    featured = select_moons(featured,owned)
     events = []
     cutoff = (now - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
     for page in range(1, 4):
         batch = api.request(f"/users/{USER}/events/public?per_page=100&page={page}")
-        events.extend(e for e in batch if e["type"] == "PushEvent" and e["created_at"] >= cutoff)
-        if len(batch) < 100 or batch[-1]["created_at"] < cutoff:
+        events.extend(e for e in batch if e["type"] == "PushEvent")
+        if len(batch) < 100 or (events and batch[-1]["created_at"] < cutoff):
             break
     days, commits = calendar(api, date.fromisoformat(identity["createdAt"][:10]), now)
-    return dict(today=now.date(), days=days, commits=commits, pushes=len(events), repos=len(repos),
+    return dict(today=now.date(), days=days, commits=commits, pushes=sum(e["created_at"]>=cutoff for e in events), repos=len(repos),
                 stars=sum(r["stargazers_count"] for r in repos), followers=identity["followers"]["totalCount"],
-                langs=langs, colors=colors, featured=featured, demo=False)
+                avatar=avatar(identity["avatarUrl"]), signal=latest_signal(api,events[0] if events else None,now),
+                commit_days=commit_days(api,days,now), langs=langs, colors=colors, featured=featured, demo=False)

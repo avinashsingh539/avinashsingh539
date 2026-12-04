@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="92" viewBox="0 0 960 92" role="img" aria-labelledby="title description"><title id="title">Current mission and latest public push</title><desc id="description">Relative time at last refresh.</desc><defs>
+<radialGradient id="space" cx=".38" cy=".45" r=".7">
+ <stop stop-color="#16223B"/><stop offset=".57" stop-color="#0C1425"/><stop offset="1" stop-color="#060913"/>
+</radialGradient>
+<radialGradient id="corona"><stop stop-color="#FFBC51" stop-opacity=".8"/>
+ <stop offset=".25" stop-color="#F89333" stop-opacity=".53"/><stop offset="1" stop-color="#EC6B32" stop-opacity="0"/></radialGradient>
+<radialGradient id="photosphere" cx=".35" cy=".31" r=".85"><stop stop-color="#FFFADE"/>
+ <stop offset=".49" stop-color="#FFDB83"/><stop offset=".8" stop-color="#FFAD50"/><stop offset="1" stop-color="#EA7047"/></radialGradient>
+<linearGradient id="tail"><stop stop-color="#38BDF8" stop-opacity="0"/><stop offset="1" stop-color="#C3F5FF"/></linearGradient>
+<style>
+.pulse{animation:breathe 5s ease-in-out infinite alternate}.spin{animation:spin 12s linear infinite}
+.still{display:none}
+@keyframes breathe{from{opacity:.55}to{opacity:1}}@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(prefers-reduced-motion:reduce){.pulse,.spin{animation:none}.motion,.comet{display:none}.still{display:inline}}
+</style>
+</defs><rect x="1" y="1" width="958" height="90" rx="16" fill="url(#space)" stroke="#28344A"/><rect x="1" y="1" width="958" height="90" rx="14" fill="#0D1117" stroke="#28344A"/><g class="pulse"><circle cx="27" cy="26" r="5" fill="#A3B2C8"/></g><text x="41" y="30" fill="#38BDF8" font-family="DejaVu Sans Mono,monospace" font-size="12" letter-spacing="1">DEMO TELEMETRY</text><text x="178" y="30" fill="#A3B2C8" font-family="DejaVu Sans Mono,monospace" font-size="12" letter-spacing="1">CURRENT MISSION</text><path d="M454 16 L454 73" stroke="#28344A" fill="none"/><text x="24" y="62" fill="#F0F4FF" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="16" >Building EduSense-AI &amp; grinding system design</text><text x="476" y="30" fill="#38BDF8" font-family="DejaVu Sans Mono,monospace" font-size="12" letter-spacing="1">LATEST COMMIT SIGNAL</text><text x="476" y="62" fill="#F0F4FF" font-family="DejaVu Sans Mono,monospace" font-size="13" >feat: add memory paging · PAGEFAULT.DEV · 2h ago</text></svg>

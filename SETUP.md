@@ -1,6 +1,6 @@
 # Publish your solar atlas
 
-The generator runs on GitHub's standard Ubuntu runner using Python's standard library. Your laptop can be offline after setup. The bundled SVGs are labeled reference previews. The first successful workflow run replaces all four with GitHub data.
+The generator runs on GitHub's standard Ubuntu runner using Python's standard library. Your laptop can be offline after setup. The bundled SVGs are labeled reference previews. The first successful workflow run renders the live panels from GitHub data.
 
 ## Repository layout
 
@@ -10,6 +10,11 @@ avinashsingh539/
 │   └── workflows/
 │       └── update-solar-system.yml
 ├── assets/
+│   ├── avatar-fallback.png
+│   ├── mission.svg
+│   ├── languages.svg
+│   ├── tech-stack.svg
+│   ├── comms-{leetcode,email,linkedin,pagefault}.svg
 │   ├── solar-system.svg
 │   ├── profile-card.svg
 │   ├── moons-grid.svg
@@ -35,7 +40,7 @@ avinashsingh539/
 5. From PowerShell inside the clone, review and publish these specific files.
 
    ```powershell
-   git add -- .github/workflows/update-solar-system.yml assets/solar-system.svg assets/profile-card.svg assets/moons-grid.svg assets/stats-orbit.svg github_data.py generate_svgs.py README.md SETUP.md
+   git add -- .github/workflows/update-solar-system.yml assets/ github_data.py generate_svgs.py README.md SETUP.md
    git diff --cached --stat
    git commit -m "Launch my solar atlas profile"
    git push
@@ -64,13 +69,13 @@ Start with the automatic workflow token. The job requests `contents: write` to p
 | Element | Definition |
 | --- | --- |
 | Planets and language bars | Top five languages ranked by classified bytes across all owned, public, non-fork repositories. Shares use all languages in the denominator and display two decimal places. Planet area follows usage with a minimum size for visibility. The same color identifies a language across all plates in a render. |
-| Moons | Public pinned repositories in pin order, then most recently updated owned public repositories to fill four unique slots. A moon orbits the planet matching the repository's primary language. Repos outside the top five still have a card. Markdown links below the grid open each repository. |
+| Moons | The four configured public repositories are selected in the requested order from pins and owned repositories. Other pins, then recently updated repositories, fill missing places. A moon orbits the planet matching the repository's primary language. Repos outside the top five still have a card. Markdown links below the grid open each repository. |
 | Comets | One comet per recent public PushEvent, capped at five. Samples the latest available public events, up to 300, within the last seven days. A push can contain multiple commits. |
 | Followers, repositories and stars | GitHub follower count, count of owned public repositories including forks, and sum of stars received by those repositories. |
 | Total contributions | Sum of daily contribution counts visible to the read token across the account history. GitHub determines which activity qualifies. |
 | Heatmap | Current Sunday-based week in UTC plus the preceding 25 weeks. Future dates stay blank. The five colors represent 0, 1–2, 3–5, 6–9 and 10+ contributions. |
-| Days in orbit and longest orbit | Consecutive calendar dates with contributions. A streak through yesterday stays current while today is still open. Longest streak uses all available history, including runs across December and January. |
-| Revolutions | GitHub's qualifying commit contributions since January 1 UTC. Other contribution types appear in the heatmap and streaks. |
+| Days in orbit and longest orbit | Consecutive calendar dates with qualifying commit contributions. A streak through yesterday stays current while today is still open. Longest streak uses all available history, including runs across December and January. |
+| Revolutions | GitHub's qualifying commit contributions since January 1 UTC. The heatmap also includes other contribution types. |
 
 ## Local preview in VS Code
 
@@ -98,3 +103,7 @@ try { py -3 generate_svgs.py } finally { Remove-Item Env:GH_TOKEN }
 - **Customize.** Edit typography, colors, profile copy and rendering functions in `generate_svgs.py`. Data queries live in `github_data.py`. The region between `<!-- orbits:start -->` and `<!-- orbits:end -->` is generated. Keep your own Markdown outside it.
 
 GitHub documentation · [Profile README](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme) · [Workflow schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) · [Repository secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+
+## Profile upgrades
+
+Edit CURRENT_MISSION at the top of generate_svgs.py. Commit ages reflect the last six-hour refresh. If the GitHub avatar download fails, the bundled portrait appears. The daily counts table works on touch screens. Open a downloaded Orbit Log SVG directly to use native day tooltips. Streaks count qualifying commits, while the grid colors include all contributions.
