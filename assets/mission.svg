@@ -14,4 +14,4 @@
 
 @media(prefers-reduced-motion:reduce){.pulse,.spin{animation:none}.motion,.comet{display:none}.still{display:inline}}
 </style>
-</defs><rect x="1" y="1" width="478" height="84" rx="16" fill="url(#space)" stroke="#28344A"/><g class="pulse"><circle cx="19" cy="20" r="4" fill="#A3B2C8"/></g><text x="32" y="24" fill="#38BDF8" font-family="DejaVu Sans Mono,monospace" font-size="12" letter-spacing="1">LATEST COMMIT SIGNAL</text><text x="16" y="52" fill="#A3B2C8" font-family="Inter,Segoe UI,DejaVu Sans,sans-serif" font-size="13" >Awaiting the first successful GitHub refresh</text></svg>
+</defs><rect x="1" y="1" width="478" height="84" rx="16" fill="url(#space)" stroke="#28344A"/><g class="pulse"><circle cx="19" cy="20" r="4" fill="#43DEBC"/></g><text x="32" y="24" fill="#38BDF8" font-family="DejaVu Sans Mono,monospace" font-size="12" letter-spacing="1">LATEST COMMIT SIGNAL</text><text x="16" y="50" fill="#F0F4FF" font-family="DejaVu Sans Mono,monospace" font-size="14" >fix(ci): gate Vercel Analytics to Vercel env; add HT…</text><text x="16" y="72" fill="#A3B2C8" font-family="DejaVu Sans Mono,monospace" font-size="12" >PAGEFAULT.DEV · 7d ago</text></svg>

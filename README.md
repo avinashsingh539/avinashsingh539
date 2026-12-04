@@ -24,6 +24,7 @@ Building EduSense-AI & grinding system design
 ![Pinned GitHub repositories with descriptions, primary languages, stars and forks. Explore them below.](assets/moons-grid.svg)
 
 <!-- orbits:start -->
+[`PAGEFAULT.DEV`](https://github.com/avinashsingh539/PAGEFAULT.DEV) · [`EduSense-AI`](https://github.com/avinashsingh539/EduSense-AI) · [`Sanskrit-ocr`](https://github.com/avinashsingh539/Sanskrit-ocr) · [`Netpulse2.0`](https://github.com/avinashsingh539/Netpulse2.0)
 <!-- orbits:end -->
 
 ![Language telemetry](assets/languages.svg)
