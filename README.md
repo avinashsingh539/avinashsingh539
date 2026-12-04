@@ -8,7 +8,7 @@
 
 **Current mission** · [Edit mission](https://github.com/avinashsingh539/avinashsingh539/edit/main/README.md)
 
-Building EduSense-AI & grinding system design
+Building Netpulse - Monitoring System
 
 </td>
 <td width="52%">
